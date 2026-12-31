@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17131a">
+<title>Una sorpresa para ti ♡</title>
+<style>
+:root{--gold:#ead0a8;--rose:#d99aa8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;color:#fff8ef;background:radial-gradient(ellipse at 50% 38%,#47303b 0%,#241923 48%,#100e14 100%);font-family:Georgia,"Times New Roman",serif;overflow-x:hidden}
+main{min-height:100svh;display:grid;place-items:center;padding:22px 14px;position:relative}
+.intro,.surprise{width:min(100%,850px);text-align:center}
+.intro{display:grid;justify-items:center;gap:20px;transition:opacity .7s,transform .7s}
+.kicker{font:11px system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#e6c7b9}
+h1{font-size:clamp(2.5rem,9vw,5.5rem);font-weight:normal;line-height:1.03;margin:0}
+.intro p{font:14px/1.7 system-ui,sans-serif;color:#d6c4c8;margin:0}
+button{border:1px solid var(--gold);background:linear-gradient(135deg,#f0d5ad,#c58b96);color:#251821;border-radius:999px;padding:14px 25px;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 28px #0006}
+.surprise{display:none;opacity:0;transform:translateY(15px);transition:opacity .9s,transform .9s}
+.surprise.show{opacity:1;transform:none}
+.art{width:min(100%,820px);margin:0 auto;position:relative}
+canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 24px 35px #0008)}
+.message{margin:-2px auto 0;padding:16px 12px 18px;width:min(100%,700px);border:1px solid #e8cda3a8;border-radius:20px;background:linear-gradient(135deg,#1c171ded,#30202beF);box-shadow:0 15px 55px #0007}
+.message h2{font-size:clamp(2rem,7.4vw,4.4rem);line-height:1.06;font-weight:normal;margin:0;text-shadow:0 3px 18px #0009}
+.message p{font:clamp(12px,2.7vw,16px)/1.5 system-ui,sans-serif;color:#e8cda3;margin:10px 0 0}
+.music{margin-top:17px;background:#ffffff12;border:1px solid #ffffff55;color:#fff5eb;padding:11px 19px}
+.note,.footer{font:11px system-ui,sans-serif;color:#c9b8bd;margin:9px 0 0}
+.falling{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.fall{position:absolute;top:-30px;width:15px;height:8px;background:linear-gradient(135deg,#b3c987,#466d43);border-radius:100% 0 100% 0;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(680deg)}}
+@media(prefers-reduced-motion:reduce){.fall{display:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="intro" id="intro">
+ <div class="kicker">Para alguien muy especial</div>
+ <h1>Tengo una<br>sorpresa para ti</h1>
+ <p>Preparé algo pequeñito, pero con muchísimo cariño.</p>
+ <button id="open">Descubrir mi sorpresa ♡</button>
+</section>
+<section class="surprise" id="surprise">
+ <div class="kicker">Hecho especialmente para ti</div>
+ <div class="art"><canvas id="bouquet" width="900" height="760" aria-label="Ramo de tulipanes blancos dibujado con código"></canvas></div>
+ <div class="message">
+  <h2>¿Quieres estar<br>conmigo este 2027?</h2>
+  <p>Me haría muy feliz comenzar el año a tu lado. ♡</p>
+ </div>
+ <button class="music" id="music">♫ Reproducir canción</button>
+ <p class="note" id="note">Un pequeño detalle para acompañar esta sorpresa.</p>
+ <p class="footer">CON MUCHO CARIÑO ♡</p>
+ <audio id="song" src="cancion.mp3" preload="none" loop></audio>
+</section>
+</main>
+<div class="falling" id="falling"></div>
+<script>
+const canvas=document.getElementById('bouquet'),ctx=canvas.getContext('2d');
+const W=900,H=760;
+function rr(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function leaf(x,y,len,ang,phase=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+ const g=ctx.createLinearGradient(0,0,len,0);g.addColorStop(0,'#294c35');g.addColorStop(.48,'#83a765');g.addColorStop(1,'#d0d99b');
+ ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(len*.25,-len*.35,len*.78,-len*.23,len,0);ctx.bezierCurveTo(len*.7,len*.22,len*.22,len*.3,0,0);ctx.fillStyle=g;ctx.shadowColor='#0008';ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;
+ ctx.beginPath();ctx.moveTo(3,0);ctx.quadraticCurveTo(len*.48,-2,len-5,0);ctx.strokeStyle='#d8e3b0aa';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+}
+function stem(x1,y1,x2,y2,width=8){
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2+20,(y1+y2)/2,x2,y2);ctx.strokeStyle='#4d7847';ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();
+}
+function petalPath(w,h){
+ ctx.beginPath();ctx.moveTo(0,h*.48);ctx.bezierCurveTo(-w*.68,h*.12,-w*.5,-h*.62,-w*.12,-h*.55);ctx.bezierCurveTo(-w*.02,-h*.54,0,-h*.24,0,-h*.24);ctx.bezierCurveTo(w*.12,-h*.7,w*.58,-h*.58,w*.56,-h*.12);ctx.bezierCurveTo(w*.58,h*.24,w*.25,h*.48,0,h*.48);ctx.closePath();
+}
+function tulip(cx,cy,s,tilt,seed){
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(tilt);ctx.scale(s,s);
+ // A soft shadow beneath each flower gives the cup depth.
+ ctx.save();ctx.scale(1,.34);ctx.beginPath();ctx.ellipse(0,112,48,15,0,0,Math.PI*2);ctx.fillStyle='#2a241f35';ctx.fill();ctx.restore();
+
+ function sculptedPetal(angle,w,h,front,idx){
+  ctx.save();ctx.rotate(angle);
+  const g=ctx.createLinearGradient(-w*.25,-h*.58,w*.3,h*.48);
+  g.addColorStop(0,'#ffffff');
+  g.addColorStop(.24,front?'#fffefa':'#f5f2eb');
+  g.addColorStop(.66,front?'#e9e7e1':'#deded9');
+  g.addColorStop(1,'#aaaead');
+  ctx.beginPath();
+  ctx.moveTo(0,46);
+  ctx.bezierCurveTo(-w*.55,32,-w*.63,-h*.22,-w*.36,-h*.48);
+  ctx.bezierCurveTo(-w*.18,-h*.72,-w*.04,-h*.53,0,-h*.38);
+  ctx.bezierCurveTo(w*.12,-h*.72,w*.44,-h*.65,w*.48,-h*.29);
+  ctx.bezierCurveTo(w*.57,h*.05,w*.29,36,0,46);
+  ctx.closePath();
+  ctx.shadowColor='#6c625855';ctx.shadowBlur=front?9:5;
+  ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle=front?'#c9c9c2':'#d6d3cb';ctx.lineWidth=1.15;ctx.stroke();
+  // Central ridge and delicate translucent veins.
+  ctx.beginPath();ctx.moveTo(0,37);ctx.bezierCurveTo(-4,0,-5,-h*.25,0,-h*.52);
+  ctx.strokeStyle='#ffffffb8';ctx.lineWidth=2.1;ctx.stroke();
+  for(let v=-1;v<=1;v+=2){
+   ctx.beginPath();ctx.moveTo(0,20);ctx.quadraticCurveTo(v*w*.2,-h*.12,v*w*.31,-h*.34);
+   ctx.strokeStyle='#ffffff58';ctx.lineWidth=1;ctx.stroke();
+  }
+  // Fine edge glint.
+  ctx.beginPath();ctx.moveTo(-w*.34,-h*.39);ctx.quadraticCurveTo(-w*.18,-h*.64,0,-h*.55);
+  ctx.strokeStyle='#fffdf0aa';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+ }
+ // Back row, then middle row, then a smaller front cup.
+ for(let i=0;i<5;i++)sculptedPetal((i-2)*.31,70,126,false,i);
+ for(let i=0;i<3;i++)sculptedPetal((i-1)*.34,65,119,true,i+2);
+ ctx.save();ctx.translate(0,5);ctx.scale(.67,.75);
+ sculptedPetal(-.18,62,110,true,1);sculptedPetal(.18,62,110,true,2);
+ ctx.restore();
+ // Curved, pale rim at the base of the bloom.
+ ctx.beginPath();ctx.ellipse(0,39,28,9,0,0,Math.PI);ctx.fillStyle='#e4e1d9';ctx.fill();
+ // Tiny dew droplets.
+ for(let i=0;i<7;i++){
+  const x=-28+(i*19%57),y=-18+(i*13%37);
+  const dg=ctx.createRadialGradient(x-1,y-2,1,x,y,4);
+  dg.addColorStop(0,'#ffffffed');dg.addColorStop(1,'#dce5e8aa');
+  ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fillStyle=dg;ctx.fill();
+ }
+ ctx.restore();
+}
+function drawBouquet(t=0){
+ ctx.clearRect(0,0,W,H);
+ // soft halo
+ let halo=ctx.createRadialGradient(450,260,30,450,300,420);halo.addColorStop(0,'#f8d8b52c');halo.addColorStop(1,'#f8d8b500');ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+ // gold orbit and glints
+ ctx.beginPath();ctx.ellipse(450,300,345,275,-.08,0,Math.PI*2);ctx.strokeStyle='#d6ad7850';ctx.lineWidth=2;ctx.stroke();
+ // stems behind foliage
+ const flowers=[{x:190,y:190,s:.91,a:-.2},{x:275,y:135,s:1.02,a:-.12},{x:370,y:95,s:1.08,a:-.05},{x:470,y:82,s:1.15,a:0},{x:575,y:105,s:1.08,a:.08},{x:665,y:160,s:1.02,a:.16},{x:735,y:235,s:.91,a:.22},{x:125,y:285,s:.84,a:-.24},{x:245,y:275,s:.9,a:-.12},{x:365,y:245,s:.91,a:-.04},{x:510,y:250,s:.92,a:.08},{x:635,y:285,s:.86,a:.16},{x:470,y:335,s:.78,a:.02}];
+ flowers.forEach((f,i)=>stem(450,590,f.x,f.y+65,8));
+ // greenery, varied long leaves
+ leaf(440,570,265,-2.55);leaf(455,570,300,-.58);leaf(430,555,250,-2.1);leaf(470,560,265,-.95);
+ leaf(390,570,220,-2.85);leaf(500,575,235,-.3);leaf(350,555,190,-2.45);leaf(535,560,210,-.7);
+ leaf(430,520,190,-1.85);leaf(475,520,190,-1.25);leaf(330,585,180,-2.95);leaf(550,585,185,-.2);
+ // tiny baby's breath stems and flowers
+ for(let i=0;i<48;i++){
+  const x=250+(i*73%410),y=235+(i*47%190);
+  ctx.beginPath();ctx.moveTo(450,500);ctx.quadraticCurveTo(x-20,y+40,x,y);ctx.strokeStyle='#6b8b55';ctx.lineWidth=1.5;ctx.stroke();
+  for(let j=0;j<5;j++){let a=j*Math.PI*2/5;ctx.beginPath();ctx.arc(x+Math.cos(a)*5,y+Math.sin(a)*5,3.6,0,Math.PI*2);ctx.fillStyle='#fffdf4';ctx.fill()}
+  ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fillStyle='#e8d5a9';ctx.fill();
+ }
+ // tulips with slight synchronized sway
+ flowers.forEach((f,i)=>tulip(f.x,f.y,f.s,f.a+Math.sin(t*.001+i)*.018,i));
+ // wrapping paper: layered folded cone
+ ctx.beginPath();ctx.moveTo(170,365);ctx.quadraticCurveTo(450,430,730,365);ctx.lineTo(585,690);ctx.quadraticCurveTo(450,740,315,690);ctx.closePath();
+ let paper=ctx.createLinearGradient(170,390,730,700);paper.addColorStop(0,'#f6e8d7');paper.addColorStop(.45,'#bca18c');paper.addColorStop(.72,'#f4e4d1');paper.addColorStop(1,'#8e6e60');ctx.fillStyle=paper;ctx.shadowColor='#0008';ctx.shadowBlur=22;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e7c9a7';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(185,370);ctx.quadraticCurveTo(300,485,450,465);ctx.quadraticCurveTo(600,485,715,370);ctx.strokeStyle='#fff5e8';ctx.lineWidth=5;ctx.stroke();
+ // A translucent outer tissue layer, folded into soft fan-like edges.
+ ctx.beginPath();ctx.moveTo(145,355);ctx.quadraticCurveTo(115,300,170,285);
+ ctx.quadraticCurveTo(270,355,450,390);ctx.quadraticCurveTo(630,355,730,285);
+ ctx.quadraticCurveTo(785,300,755,355);ctx.lineTo(610,675);
+ ctx.quadraticCurveTo(450,735,290,675);ctx.closePath();
+ let tissue=ctx.createLinearGradient(140,300,760,680);
+ tissue.addColorStop(0,'#fff7e84c');tissue.addColorStop(.5,'#f5dfd044');tissue.addColorStop(1,'#ffffff28');
+ ctx.fillStyle=tissue;ctx.fill();ctx.strokeStyle='#fff0d777';ctx.lineWidth=2;ctx.stroke();
+ // paper folds
+ for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(210+i*18,390);ctx.quadraticCurveTo(320+i*15,520,450,700);ctx.strokeStyle=i%2?'#fff4e4aa':'#795e5144';ctx.lineWidth=3;ctx.stroke()}
+ // satin bow loops and tails
+ const bow=ctx.createLinearGradient(300,470,610,600);bow.addColorStop(0,'#ffe3d9');bow.addColorStop(.5,'#d9949d');bow.addColorStop(1,'#8f4d60');
+ ctx.fillStyle=bow;ctx.strokeStyle='#f5c8c1';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(450,520);ctx.bezierCurveTo(350,430,275,470,340,535);ctx.bezierCurveTo(385,575,425,545,450,520);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(450,520);ctx.bezierCurveTo(525,435,640,470,565,540);ctx.bezierCurveTo(520,580,480,545,450,520);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(445,535);ctx.quadraticCurveTo(405,620,365,665);ctx.lineTo(445,635);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(460,535);ctx.quadraticCurveTo(510,625,555,665);ctx.lineTo(465,635);ctx.closePath();ctx.fill();ctx.stroke();
+ let med=ctx.createRadialGradient(440,510,2,450,520,34);med.addColorStop(0,'#ffe4b3');med.addColorStop(1,'#95613b');ctx.beginPath();ctx.arc(450,520,31,0,Math.PI*2);ctx.fillStyle=med;ctx.fill();ctx.strokeStyle='#f5d7a3';ctx.lineWidth=3;ctx.stroke();
+ ctx.font='23px Georgia';ctx.textAlign='center';ctx.fillStyle='#513426';ctx.fillText('♡',450,528);
+ // Pearl-like highlights along the bouquet edge.
+ for(let i=0;i<34;i++){
+  const x=185+(i*97%530),y=250+(i*61%155);
+  ctx.beginPath();ctx.arc(x,y,1.7+(i%3)*.55,0,Math.PI*2);
+  ctx.fillStyle='#fff9e8b8';ctx.fill();
+ }
+ // subtle gold sparkles
+ for(let i=0;i<22;i++){let x=120+(i*137%660),y=90+(i*83%560);let alpha=.25+.45*(.5+.5*Math.sin(t*.002+i));ctx.globalAlpha=alpha;ctx.fillStyle='#f7d79d';ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+}
+let start=performance.now();function animate(now){drawBouquet(now-start);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+
+const intro=document.getElementById('intro'),surprise=document.getElementById('surprise'),song=document.getElementById('song'),music=document.getElementById('music'),note=document.getElementById('note');
+const falling=document.getElementById('falling');
+for(let i=0;i<24;i++){const e=document.createElement('i');e.className='fall';e.style.left=Math.random()*100+'%';e.style.animationDuration=(10+Math.random()*13)+'s';e.style.animationDelay=(-Math.random()*20)+'s';e.style.setProperty('--dx',(Math.random()*150-75)+'px');falling.appendChild(e)}
+document.getElementById('open').onclick=async()=>{intro.style.display='none';surprise.style.display='block';requestAnimationFrame(()=>surprise.classList.add('show'));try{await song.play();music.textContent='Ⅱ Pausar canción';note.textContent='♫ Qué vida la mía — Reik'}catch(e){note.textContent='Toca reproducir para escuchar la canción.'}};
+music.onclick=async()=>{if(song.paused){try{await song.play();music.textContent='Ⅱ Pausar canción';note.textContent='♫ Qué vida la mía — Reik'}catch(e){note.textContent='Revisa que cancion.mp3 esté junto a index.html'}}else{song.pause();music.textContent='♫ Reproducir canción'}};
+</script>
+</body>
+</html>
